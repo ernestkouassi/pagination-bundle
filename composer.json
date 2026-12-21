@@ -1,17 +1,23 @@
 {
-    "name" : "coka/pagination-bundle",
+    "name" : "e2k/pagination-bundle",
     "type" : "symfony-bundle",
-    "description" : "Symfony Oka pagination bundle",
-    "homepage" : "https://github.com/CedrickOka/pagination-bundle",
+    "description" : "Symfony pagination bundle for Doctrine ORM and MongoDB ODM: page number and cursor (keyset) pagination, filters and sort. Fork of coka/pagination-bundle.",
+    "homepage" : "https://github.com/ernestkouassi/pagination-bundle",
     "license" : "MIT",
     "keywords" : [
         "twig",
         "doctrine",
-        "pagination"
+        "pagination",
+        "cursor",
+        "keyset"
     ],
     "authors" : [{
             "name" : "Cedrick Oka",
             "email" : "okacedrick@gmail.com"
+        },
+        {
+            "name" : "Ernest KOUASSI",
+            "email" : "ernestkouassi02@gmail.com"
         }
     ],
     "autoload" : {
@@ -49,6 +55,9 @@
         "symfony/yaml": "^5.4 || ^6.4 || ^7.4",
         "twig/twig" : "^3.0"
     },
+    "conflict" : {
+        "coka/pagination-bundle" : "*"
+    },
     "suggest" : {
         "doctrine/mongodb-odm-bundle": "^4.7 || ^5.6",
         "symfony/orm-pack": "^2.7",
@@ -69,6 +78,8 @@
         }
     },
     "support" : {
-        "docs" : "https://github.com/CedrickOka/pagination-bundle/blob/master/docs/index.md"
+        "docs" : "https://github.com/ernestkouassi/pagination-bundle/blob/master/docs/index.md",
+        "issues" : "https://github.com/ernestkouassi/pagination-bundle/issues",
+        "source" : "https://github.com/ernestkouassi/pagination-bundle"
     }
 }
