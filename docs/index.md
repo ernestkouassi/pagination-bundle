@@ -7,8 +7,8 @@ Prerequisites
 =============
 
 The OkaPaginationBundle has the following requirements:
- - PHP 7.2+
- - Symfony 4.4
+ - PHP 8.1+
+ - Symfony 5.4, 6.4 or 7.4
 
 Installation
 ============

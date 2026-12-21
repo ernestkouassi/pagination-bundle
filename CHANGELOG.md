@@ -1,22 +1,31 @@
 CHANGELOG
 =========
 
-#### 6.1.0 (unreleased)
+#### 7.0.0 (2026-12-21)
 
-* Added the cursor (keyset) pagination: `PaginationManager::createCursorQuery()`, `CursorQuery`, `CursorPage`, `cursor` option of a pagination manager. See [docs/cursor.md](docs/cursor.md).
-* Added the `max_item_per_page` option, global or by pagination manager: a larger `item_per_page` query value is lowered to it. No limit by default.
-* Changed: a criteria passed by the code is no longer overridden by a request value of the same filter.
-* Changed: `Page::getFilters()` and `Page::toArray()` no longer expose the private filters.
-* Changed: an `item_per_page` lower than 1 and a filter value that cannot be cast now throw a `PaginationException`.
-* Fixed the route loader configuration without `host`.
-* Fixed the `rLike()` filter expression: it is refused with a `BadFilterExpressionException` when the `REGEXP_LIKE` DQL function is not registered, and its pattern and flags are passed as query parameters. See [docs/filter_expression.md](docs/filter_expression.md).
-* Implemented the `enum` cast type: it requires the `enum_class` option, a backed enum, and refuses a value that is not one of its cases.
-* Changed: a requested page beyond `max_page_number`, or lower than 1, is reported as the page actually returned, and `Page::getPageNumber()` no longer exceeds `max_page_number`.
-* Changed: the bundle requires the packages it uses (`symfony/framework-bundle`, `symfony/http-foundation`, `symfony/http-kernel`, `symfony/routing`, `symfony/service-contracts`, `doctrine/persistence`) and no longer `symfony/translation` and `symfony/validator`: an application that uses them without requiring them must now require them.
-* Fixed the Twig integration: the container compiles with Twig enabled, the extension is registered whatever the order of the bundles, the widget renders the page of each pagination manager, uses the `page` query mapping and links only the pages around the current one, and the pages are reset between two requests of a long-running process.
-* Fixed the route loader, which returned no route, and added the `host` option of a pagination manager route.
-* Fixed a pagination manager `sort` that orders a filter already ordered by the global `sort`: it overrides it instead of failing at compile time.
-* Fixed the `like()` and `notLike()` filter expressions on MongoDB: the pattern is matched literally, except `%` and `_`, and `notLike()` no longer builds an invalid query.
+Changes of behaviour:
+
+* PHP 8.1 or later is required.
+* The bundle requires the packages it uses (`symfony/framework-bundle`, `symfony/http-foundation`, `symfony/http-kernel`, `symfony/routing`, `symfony/service-contracts`, `doctrine/persistence`) and no longer `symfony/translation` and `symfony/validator`: an application that uses them without requiring them must now require them.
+* A criteria passed by the code is no longer overridden by a request value of the same filter.
+* `Page::getFilters()` and `Page::toArray()` no longer expose the private filters.
+* An `item_per_page` lower than 1 and a filter value that cannot be cast throw a `PaginationException`.
+* A requested page beyond `max_page_number`, or lower than 1, is reported as the page actually returned, and `Page::getPageNumber()` no longer exceeds `max_page_number`.
+
+Added:
+
+* The cursor (keyset) pagination: `PaginationManager::createCursorQuery()`, `CursorQuery`, `CursorPage`, `cursor` option of a pagination manager. See [docs/cursor.md](docs/cursor.md).
+* The `max_item_per_page` option, global or by pagination manager: a larger `item_per_page` query value is lowered to it. No limit by default.
+* The `enum` cast type: it requires the `enum_class` option, a backed enum, and refuses a value that is not one of its cases.
+* The `host` option of a pagination manager route.
+
+Fixed:
+
+* The `rLike()` filter expression is refused with a `BadFilterExpressionException` when the `REGEXP_LIKE` DQL function is not registered, and its pattern and flags are passed as query parameters. See [docs/filter_expression.md](docs/filter_expression.md).
+* The `like()` and `notLike()` filter expressions on MongoDB match the pattern literally, except `%` and `_`, and `notLike()` no longer builds an invalid query.
+* The Twig integration: the container compiles with Twig enabled, the extension is registered whatever the order of the bundles, the widget renders the page of each pagination manager, uses the `page` query mapping and links only the pages around the current one, and the pages are reset between two requests of a long-running process.
+* The route loader returned no route.
+* A pagination manager `sort` that orders a filter already ordered by the global `sort` overrides it instead of failing at compile time.
 
 #### 5.16.0 (2025-08-22)
 
