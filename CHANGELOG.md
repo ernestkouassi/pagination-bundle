@@ -1,7 +1,7 @@
 CHANGELOG
 =========
 
-#### Unreleased
+#### 7.0.2 (2026-12-21)
 
 * Fixed the `range` filter expression, which ignored a bound equal to `0`: `range[0,10]` filtered on `<= 10` only.
 * A filter expression or the filter expression handler given a query builder it does not support throws an `ObjectManagerNotSupportedException` instead of returning nothing or failing on an undefined method.
@@ -10,6 +10,7 @@ CHANGELOG
 * `declare(strict_types=1)` in every file, PHPStan level 8 on `src` and `tests` in the CI, `composer gate` (style, PHPStan, tests).
 * Removed the empty `translations/OkaPaginationBundle.fr.yml` and the Travis CI configuration.
 * Documentation: the default `max_page_number` is 400, not 4000.
+* Documentation: the cursor pagination example answers `206` to every partial page, the first one included.
 
 #### 7.0.1 (2026-12-21)
 
