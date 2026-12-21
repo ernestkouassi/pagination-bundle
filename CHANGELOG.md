@@ -1,6 +1,16 @@
 CHANGELOG
 =========
 
+#### Unreleased
+
+* Fixed the `range` filter expression, which ignored a bound equal to `0`: `range[0,10]` filtered on `<= 10` only.
+* A filter expression or the filter expression handler given a query builder it does not support throws an `ObjectManagerNotSupportedException` instead of returning nothing or failing on an undefined method.
+* A pagination query on a class or interface that does not exist throws an `InvalidArgumentException` when it is created.
+* A `sort`, `desc` or `fields` query value equal to `0` is no longer ignored: as a sort, it is refused with a `SortAttributeNotAvailableException` like any other unknown sort attribute. `PaginationManager::parseQueryToArray()` without a delimiter returns a one-item list instead of failing with a `TypeError`.
+* `declare(strict_types=1)` in every file, PHPStan level 8 on `src` and `tests` in the CI, `composer gate` (style, PHPStan, tests).
+* Removed the empty `translations/OkaPaginationBundle.fr.yml` and the Travis CI configuration.
+* Documentation: the default `max_page_number` is 400, not 4000.
+
 #### 7.0.1 (2026-12-21)
 
 * Published as `e2k/pagination-bundle`, which conflicts with `coka/pagination-bundle`: replace one by the other in `composer.json`. The PHP namespace is unchanged.

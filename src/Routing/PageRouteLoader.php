@@ -14,7 +14,7 @@ use Symfony\Component\Routing\RouteCollection;
  */
 class PageRouteLoader implements RouteLoaderInterface
 {
-    private $configurations;
+    private ConfigurationBag $configurations;
 
     public function __construct(ConfigurationBag $configurations)
     {
@@ -39,7 +39,7 @@ class PageRouteLoader implements RouteLoaderInterface
 
     private function underscore(string $string): string
     {
-        $string = preg_replace('/(?<=[a-z])([A-Z])/', '_$1', $string);
+        $string = preg_replace('/(?<=[a-z])([A-Z])/', '_$1', $string) ?? $string;
 
         return strtolower($string);
     }

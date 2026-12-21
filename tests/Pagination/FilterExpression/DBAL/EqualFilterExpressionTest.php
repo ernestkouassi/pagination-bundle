@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oka\PaginationBundle\Tests\Pagination\FilterExpression\DBAL;
 
 use Oka\PaginationBundle\Pagination\FilterExpression\DBAL\EqualFilterExpression;
@@ -8,6 +10,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * @author Cedrick Oka Baidai <okacedrick@gmail.com>
+ *
+ * @covers \Oka\PaginationBundle\Pagination\FilterExpression\DBAL\EqualFilterExpression
  */
 class EqualFilterExpressionTest extends KernelTestCase
 {
@@ -25,14 +29,15 @@ class EqualFilterExpressionTest extends KernelTestCase
     {
         static::bootKernel();
 
-        $this->entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
-        $this->documentManager = static::getContainer()->get('doctrine_mongodb.odm.document_manager');
+        $entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
+        $this->assertInstanceOf(\Doctrine\ORM\EntityManager::class, $entityManager);
+        $this->entityManager = $entityManager;
+        $documentManager = static::getContainer()->get('doctrine_mongodb.odm.document_manager');
+        $this->assertInstanceOf(\Doctrine\ODM\MongoDB\DocumentManager::class, $documentManager);
+        $this->documentManager = $documentManager;
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanSupportEvaluation()
+    public function testThatFilterCanSupportEvaluation(): void
     {
         $filterExpression = new EqualFilterExpression();
 
@@ -40,24 +45,17 @@ class EqualFilterExpressionTest extends KernelTestCase
         $this->assertEquals(true, $filterExpression->supports($this->documentManager->createQueryBuilder(Page::class), 'eq(text)'));
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanEvaluateOrmExpression()
+    public function testThatFilterCanEvaluateOrmExpression(): void
     {
         $filterExpression = new EqualFilterExpression();
         $result = $filterExpression->evaluate($this->entityManager->createQueryBuilder(), 'p.field', 'eq(text)', 'string');
-        /** @var \Doctrine\ORM\Query\Expr $expr */
         $expr = $result->getExpr();
 
-        $this->assertEquals('p.field = ?1', $expr->__toString());
+        $this->assertEquals('p.field = ?1', (string) $expr);
         $this->assertContains('text', $result->getParameters());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanEvaluateOdmExpression()
+    public function testThatFilterCanEvaluateOdmExpression(): void
     {
         $filterExpression = new EqualFilterExpression();
         $result = $filterExpression->evaluate($this->documentManager->createQueryBuilder(Page::class), 'field', 'eq(text)', 'string');
@@ -67,17 +65,13 @@ class EqualFilterExpressionTest extends KernelTestCase
         $this->assertEquals(['field' => 'text'], $expr->getQuery());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCastValue()
+    public function testThatFilterCastValue(): void
     {
         $filterExpression = new EqualFilterExpression();
         $result = $filterExpression->evaluate($this->entityManager->createQueryBuilder(), 'p.field', sprintf('eq(%s)', date('c')), 'datetime');
-        /** @var \Doctrine\ORM\Query\Expr $expr */
         $expr = $result->getExpr();
 
-        $this->assertEquals('p.field = ?1', $expr->__toString());
+        $this->assertEquals('p.field = ?1', (string) $expr);
         $this->assertContainsOnlyInstancesOf(\DateTime::class, $result->getParameters());
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Oka\PaginationBundle\Tests\Pagination\FilterExpression\DBAL;
 
+use Doctrine\ODM\MongoDB\Iterator\Iterator;
 use Oka\PaginationBundle\Pagination\FilterExpression\DBAL\NotLikeFilterExpression;
 use Oka\PaginationBundle\Test\Document\Article;
 use Oka\PaginationBundle\Test\Document\Page;
@@ -11,6 +12,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * @author Cedrick Oka Baidai <okacedrick@gmail.com>
+ *
+ * @covers \Oka\PaginationBundle\Pagination\FilterExpression\DBAL\NotLikeFilterExpression
  */
 class NotLikeFilterExpressionTest extends KernelTestCase
 {
@@ -28,14 +31,15 @@ class NotLikeFilterExpressionTest extends KernelTestCase
     {
         static::bootKernel();
 
-        $this->entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
-        $this->documentManager = static::getContainer()->get('doctrine_mongodb.odm.document_manager');
+        $entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
+        $this->assertInstanceOf(\Doctrine\ORM\EntityManager::class, $entityManager);
+        $this->entityManager = $entityManager;
+        $documentManager = static::getContainer()->get('doctrine_mongodb.odm.document_manager');
+        $this->assertInstanceOf(\Doctrine\ODM\MongoDB\DocumentManager::class, $documentManager);
+        $this->documentManager = $documentManager;
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanSupportEvaluation()
+    public function testThatFilterCanSupportEvaluation(): void
     {
         $filterExpression = new NotLikeFilterExpression();
 
@@ -43,24 +47,17 @@ class NotLikeFilterExpressionTest extends KernelTestCase
         $this->assertEquals(true, $filterExpression->supports($this->documentManager->createQueryBuilder(Page::class), 'notLike(text)'));
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanEvaluateOrmExpression()
+    public function testThatFilterCanEvaluateOrmExpression(): void
     {
         $filterExpression = new NotLikeFilterExpression();
         $result = $filterExpression->evaluate($this->entityManager->createQueryBuilder(), 'p.field', 'notLike(text)', 'string');
-        /** @var \Doctrine\ORM\Query\Expr $expr */
         $expr = $result->getExpr();
 
-        $this->assertEquals('p.field NOT LIKE ?1', $expr->__toString());
+        $this->assertEquals('p.field NOT LIKE ?1', (string) $expr);
         $this->assertContains('text', $result->getParameters());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanEvaluateOdmExpression()
+    public function testThatFilterCanEvaluateOdmExpression(): void
     {
         $filterExpression = new NotLikeFilterExpression();
         $result = $filterExpression->evaluate($this->documentManager->createQueryBuilder(Page::class), 'field', 'notLike(text)', 'string');
@@ -70,15 +67,14 @@ class NotLikeFilterExpressionTest extends KernelTestCase
         $this->assertEquals(['field' => ['$not' => new \MongoDB\BSON\Regex('text', 'i')]], $expr->getQuery());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatTheOdmExpressionCanBeExecuted()
+    public function testThatTheOdmExpressionCanBeExecuted(): void
     {
         $queryBuilder = $this->documentManager->createQueryBuilder(Article::class);
         $result = (new NotLikeFilterExpression())->evaluate($queryBuilder, 'ownerId', 'notLike(a.b%)', 'string');
         $queryBuilder->addAnd($result->getExpr());
 
-        $this->assertIsArray($queryBuilder->getQuery()->execute()->toArray());
+        $result = $queryBuilder->getQuery()->execute();
+
+        $this->assertInstanceOf(Iterator::class, $result);
     }
 }

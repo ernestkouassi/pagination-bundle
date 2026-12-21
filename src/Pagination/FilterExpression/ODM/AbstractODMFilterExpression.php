@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oka\PaginationBundle\Pagination\FilterExpression\ODM;
 
 use Doctrine\ODM\MongoDB\Query\Builder;
@@ -10,7 +12,7 @@ use Oka\PaginationBundle\Pagination\FilterExpression\AbstractFilterExpression;
  */
 abstract class AbstractODMFilterExpression extends AbstractFilterExpression
 {
-    public function supports(object $queryBuilder, $value): bool
+    public function supports(object $queryBuilder, mixed $value): bool
     {
         return parent::supports($queryBuilder, $value) && $queryBuilder instanceof Builder;
     }

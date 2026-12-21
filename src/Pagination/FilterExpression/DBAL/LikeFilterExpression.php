@@ -14,7 +14,7 @@ use Oka\PaginationBundle\Pagination\FilterExpression\EvaluationResult;
  */
 class LikeFilterExpression extends AbstractFilterExpression
 {
-    public function evaluate(object $queryBuilder, string $field, $value, string $castType, int &$boundCounter = 1): EvaluationResult
+    public function evaluate(object $queryBuilder, string $field, mixed $value, string $castType, int &$boundCounter = 1): EvaluationResult
     {
         $matches = [];
 
@@ -30,6 +30,9 @@ class LikeFilterExpression extends AbstractFilterExpression
 
             case $queryBuilder instanceof \Doctrine\ODM\MongoDB\Query\Builder:
                 return new EvaluationResult($queryBuilder->expr()->field($field)->equals(self::createRegex((string) $value)));
+
+            default:
+                throw static::createUnsupportedQueryBuilderException($queryBuilder);
         }
     }
 

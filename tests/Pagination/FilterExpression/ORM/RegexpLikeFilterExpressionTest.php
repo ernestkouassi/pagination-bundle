@@ -6,11 +6,14 @@ namespace Oka\PaginationBundle\Tests\Pagination\FilterExpression\ORM;
 
 use Oka\PaginationBundle\Doctrine\Query\Functions\MySQL\RegexpLike;
 use Oka\PaginationBundle\Exception\BadFilterExpressionException;
+use Oka\PaginationBundle\Exception\ObjectManagerNotSupportedException;
 use Oka\PaginationBundle\Pagination\FilterExpression\ORM\RegexpLikeFilterExpression;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * @author Cedrick Oka Baidai <okacedrick@gmail.com>
+ *
+ * @covers \Oka\PaginationBundle\Pagination\FilterExpression\ORM\RegexpLikeFilterExpression
  */
 class RegexpLikeFilterExpressionTest extends KernelTestCase
 {
@@ -28,23 +31,19 @@ class RegexpLikeFilterExpressionTest extends KernelTestCase
     {
         static::bootKernel();
 
-        $this->entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
+        $entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
+        $this->assertInstanceOf(\Doctrine\ORM\EntityManager::class, $entityManager);
+        $this->entityManager = $entityManager;
         $this->filterExpression = new RegexpLikeFilterExpression();
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanSupportEvaluation()
+    public function testThatFilterCanSupportEvaluation(): void
     {
         $this->assertEquals(true, $this->filterExpression->supports($this->entityManager->createQueryBuilder(), 'rLike(^text,)'));
         $this->assertEquals(true, $this->filterExpression->supports($this->entityManager->createQueryBuilder(), 'rLike(^text,i)'));
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanEvaluateExpression()
+    public function testThatFilterCanEvaluateExpression(): void
     {
         $this->entityManager->getConfiguration()->addCustomStringFunction('REGEXP_LIKE', RegexpLike::class);
         $queryBuilder = $this->entityManager->createQueryBuilder();
@@ -61,10 +60,14 @@ class RegexpLikeFilterExpressionTest extends KernelTestCase
         $this->assertSame([3 => '^text', 4 => 'i'], $result->getParameters());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterIsRejectedWhenTheRegexpLikeFunctionIsNotRegistered()
+    public function testThatAnUnsupportedQueryBuilderIsRejected(): void
+    {
+        $this->expectException(ObjectManagerNotSupportedException::class);
+
+        $this->filterExpression->evaluate(new \stdClass(), 'p.field', 'rLike(^text,)', 'string');
+    }
+
+    public function testThatFilterIsRejectedWhenTheRegexpLikeFunctionIsNotRegistered(): void
     {
         $this->expectException(BadFilterExpressionException::class);
 

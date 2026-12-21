@@ -50,6 +50,9 @@ class PaginationExtensionTest extends TestCase
     public function testThatTheTwigExtensionIsTaggedBeforeTheTwigBundleCollectsTheExtensions(): void
     {
         $collector = new class implements CompilerPassInterface {
+            /**
+             * @var list<string>
+             */
             public array $extensions = [];
 
             public function process(ContainerBuilder $container): void
@@ -77,7 +80,7 @@ class PaginationExtensionTest extends TestCase
         $twig = new Environment(new ArrayLoader());
         $twig->addExtension(new PaginationExtension(new PaginationManager(new ServiceLocator([]), new ConfigurationBag(), new FilterExpressionHandler(), new EventDispatcher())));
         $listener = new PageListener($twig);
-        $configuration = new Configuration('orm', 10, 400, [], [], new FilterBag(), null, null, null, ['enabled' => true, 'template' => 'widget']);
+        $configuration = new Configuration('orm', 10, 400, ['delimiter' => ',', 'order' => []], [], new FilterBag(), null, null, null, ['enabled' => true, 'template' => 'widget']);
         $listener->onPage(new PageEvent('article', $configuration, new Page(1, 10, [], [], 0, 30, [])));
 
         $listener->reset();

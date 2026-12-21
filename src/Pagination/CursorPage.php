@@ -10,7 +10,10 @@ namespace Oka\PaginationBundle\Pagination;
 class CursorPage
 {
     /**
-     * @param array<string, string> $orderBy property name => ASC|DESC
+     * @param array<string, mixed>  $filters
+     * @param array<string, string> $orderBy  property name => ASC|DESC
+     * @param list<mixed>           $items
+     * @param array<string, mixed>  $metadata
      */
     public function __construct(
         private readonly int $itemPerPage,
@@ -27,16 +30,25 @@ class CursorPage
         return $this->itemPerPage;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getFilters(): array
     {
         return $this->filters;
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function getOrderBy(): array
     {
         return $this->orderBy;
     }
 
+    /**
+     * @return list<mixed>
+     */
     public function getItems(): array
     {
         return $this->items;
@@ -52,11 +64,17 @@ class CursorPage
         return null !== $this->nextCursor;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getMetadata(): array
     {
         return $this->metadata;
     }
 
+    /**
+     * @param array<string, mixed> $metadata
+     */
     public function setMetadata(array $metadata): static
     {
         $this->metadata = $metadata;
@@ -64,6 +82,11 @@ class CursorPage
         return $this;
     }
 
+    /**
+     * @param list<string> $excludedFields
+     *
+     * @return array<string, mixed>
+     */
     public function toArray(array $excludedFields = []): array
     {
         return array_diff_key([

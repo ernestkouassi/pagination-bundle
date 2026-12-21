@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Oka\PaginationBundle\Exception\SortAttributeNotAvailableException;
 use Oka\PaginationBundle\Test\Entity\Article;
+use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -29,7 +30,7 @@ class OrmCursorPaginationTest extends CursorPaginationTestCase
 
     protected static function purge(): void
     {
-        $entityManager = static::entityManager();
+        $entityManager = self::entityManager();
 
         if (true === method_exists($entityManager->getConfiguration(), 'setUseSchemaEditorApi')) {
             $entityManager->getConfiguration()->setUseSchemaEditorApi(true);
@@ -41,7 +42,7 @@ class OrmCursorPaginationTest extends CursorPaginationTestCase
 
     protected static function createArticles(array $rows): array
     {
-        $entityManager = static::entityManager();
+        $entityManager = self::entityManager();
         $articles = [];
 
         foreach ($rows as $row) {
@@ -52,23 +53,34 @@ class OrmCursorPaginationTest extends CursorPaginationTestCase
         $entityManager->flush();
         $entityManager->clear();
 
-        return array_map(static fn (Article $article): int => $article->getId(), $articles);
+        return array_map(self::idOf(...), $articles);
     }
 
     protected static function removeArticle(int|string $id): void
     {
-        static::entityManager()->createQuery(sprintf('DELETE FROM %s a WHERE a.id = :id', Article::class))->execute(['id' => $id]);
+        self::entityManager()->createQuery(sprintf('DELETE FROM %s a WHERE a.id = :id', Article::class))->execute(['id' => $id]);
     }
 
     protected function idsOf(array $items): array
     {
-        return array_map(static fn (Article $article): int => $article->getId(), $items);
+        return array_map(self::idOf(...), $items);
+    }
+
+    private static function idOf(mixed $article): int
+    {
+        self::assertInstanceOf(Article::class, $article);
+        $id = $article->getId();
+        self::assertNotNull($id);
+
+        return $id;
     }
 
     public function testThatEachPageRunsASingleQuery(): void
     {
         $cursor = $this->execute([])->getNextCursor();
+        $this->assertNotNull($cursor);
         $debugDataHolder = static::getContainer()->get('doctrine.debug_data_holder');
+        $this->assertInstanceOf(DebugDataHolder::class, $debugDataHolder);
         $debugDataHolder->reset();
 
         $this->execute(['cursor' => $cursor]);
@@ -94,6 +106,9 @@ class OrmCursorPaginationTest extends CursorPaginationTestCase
 
     private static function entityManager(): EntityManagerInterface
     {
-        return static::getContainer()->get('doctrine.orm.entity_manager');
+        $entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
+        self::assertInstanceOf(EntityManagerInterface::class, $entityManager);
+
+        return $entityManager;
     }
 }

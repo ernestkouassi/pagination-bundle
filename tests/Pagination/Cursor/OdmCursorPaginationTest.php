@@ -26,12 +26,12 @@ class OdmCursorPaginationTest extends CursorPaginationTestCase
 
     protected static function purge(): void
     {
-        static::documentManager()->createQueryBuilder(Article::class)->remove()->getQuery()->execute();
+        self::documentManager()->createQueryBuilder(Article::class)->remove()->getQuery()->execute();
     }
 
     protected static function createArticles(array $rows): array
     {
-        $documentManager = static::documentManager();
+        $documentManager = self::documentManager();
         $articles = [];
 
         foreach ($rows as $row) {
@@ -42,17 +42,26 @@ class OdmCursorPaginationTest extends CursorPaginationTestCase
         $documentManager->flush();
         $documentManager->clear();
 
-        return array_map(static fn (Article $article): string => $article->getId(), $articles);
+        return array_map(self::idOf(...), $articles);
     }
 
     protected static function removeArticle(int|string $id): void
     {
-        static::documentManager()->createQueryBuilder(Article::class)->remove()->field('id')->equals($id)->getQuery()->execute();
+        self::documentManager()->createQueryBuilder(Article::class)->remove()->field('id')->equals($id)->getQuery()->execute();
     }
 
     protected function idsOf(array $items): array
     {
-        return array_map(static fn (Article $article): string => $article->getId(), $items);
+        return array_map(self::idOf(...), $items);
+    }
+
+    private static function idOf(mixed $article): string
+    {
+        self::assertInstanceOf(Article::class, $article);
+        $id = $article->getId();
+        self::assertNotNull($id);
+
+        return $id;
     }
 
     public function testThatWeCanSortDescendingOnAFieldMissingFromSomeDocuments(): void
@@ -73,13 +82,16 @@ class OdmCursorPaginationTest extends CursorPaginationTestCase
 
     public function testThatAFieldSetToNullIsNotStoredInTheDocument(): void
     {
-        $document = static::documentManager()->getDocumentCollection(Article::class)->findOne(['owner_id' => 'alice', 'rank' => 1]);
+        $document = self::documentManager()->getDocumentCollection(Article::class)->findOne(['owner_id' => 'alice', 'rank' => 1]);
 
         $this->assertArrayNotHasKey('archived_at', (array) $document);
     }
 
     private static function documentManager(): DocumentManager
     {
-        return static::getContainer()->get('doctrine_mongodb.odm.document_manager');
+        $documentManager = static::getContainer()->get('doctrine_mongodb.odm.document_manager');
+        self::assertInstanceOf(DocumentManager::class, $documentManager);
+
+        return $documentManager;
     }
 }

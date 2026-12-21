@@ -13,12 +13,12 @@ final class Filter
 {
     public const LOCATIONS = ['query', 'request', 'files', 'headers'];
 
-    private $location;
-    private $propertyName;
-    private $castType;
-    private $searchable;
-    private $orderable;
-    private $private;
+    private string $location;
+    private string $propertyName;
+    private string $castType;
+    private bool $searchable;
+    private bool $orderable;
+    private bool $private;
 
     public function __construct(string $location, string $propertyName, string $castType, bool $searchable, bool $orderable, bool $private = false)
     {
@@ -64,7 +64,7 @@ final class Filter
         return $this->private;
     }
 
-    public static function castTo($value, string $type)
+    public static function castTo(mixed $value, string $type): mixed
     {
         try {
             switch (true) {

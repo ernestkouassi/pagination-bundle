@@ -37,6 +37,7 @@ class PageRouteLoaderTest extends TestCase
 
         $this->assertSame(['oka_pagination_blog_post_list'], array_keys($routes->all()));
         $route = $routes->get('oka_pagination_blog_post_list');
+        $this->assertNotNull($route);
         $this->assertSame('/posts', $route->getPath());
         $this->assertSame('api.example.com', $route->getHost());
         $this->assertSame(['GET'], $route->getMethods());

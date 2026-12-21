@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oka\PaginationBundle\Pagination\FilterExpression\DBAL;
 
 use Oka\PaginationBundle\Exception\BadFilterExpressionException;
@@ -12,7 +14,7 @@ use Oka\PaginationBundle\Pagination\FilterExpression\EvaluationResult;
  */
 class NotEqualFilterExpression extends AbstractFilterExpression
 {
-    public function evaluate(object $queryBuilder, string $field, $value, string $castType, int &$boundCounter = 1): EvaluationResult
+    public function evaluate(object $queryBuilder, string $field, mixed $value, string $castType, int &$boundCounter = 1): EvaluationResult
     {
         $matches = [];
 
@@ -28,6 +30,9 @@ class NotEqualFilterExpression extends AbstractFilterExpression
 
             case $queryBuilder instanceof \Doctrine\ODM\MongoDB\Query\Builder:
                 return new EvaluationResult($queryBuilder->expr()->field($field)->notEqual($value));
+
+            default:
+                throw static::createUnsupportedQueryBuilderException($queryBuilder);
         }
     }
 

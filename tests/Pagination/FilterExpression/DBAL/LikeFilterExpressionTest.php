@@ -10,6 +10,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * @author Cedrick Oka Baidai <okacedrick@gmail.com>
+ *
+ * @covers \Oka\PaginationBundle\Pagination\FilterExpression\DBAL\LikeFilterExpression
  */
 class LikeFilterExpressionTest extends KernelTestCase
 {
@@ -27,14 +29,15 @@ class LikeFilterExpressionTest extends KernelTestCase
     {
         static::bootKernel();
 
-        $this->entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
-        $this->documentManager = static::getContainer()->get('doctrine_mongodb.odm.document_manager');
+        $entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
+        $this->assertInstanceOf(\Doctrine\ORM\EntityManager::class, $entityManager);
+        $this->entityManager = $entityManager;
+        $documentManager = static::getContainer()->get('doctrine_mongodb.odm.document_manager');
+        $this->assertInstanceOf(\Doctrine\ODM\MongoDB\DocumentManager::class, $documentManager);
+        $this->documentManager = $documentManager;
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanSupportEvaluation()
+    public function testThatFilterCanSupportEvaluation(): void
     {
         $filterExpression = new LikeFilterExpression();
 
@@ -42,24 +45,17 @@ class LikeFilterExpressionTest extends KernelTestCase
         $this->assertEquals(true, $filterExpression->supports($this->documentManager->createQueryBuilder(Page::class), 'like(text)'));
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanEvaluateOrmExpression()
+    public function testThatFilterCanEvaluateOrmExpression(): void
     {
         $filterExpression = new LikeFilterExpression();
         $result = $filterExpression->evaluate($this->entityManager->createQueryBuilder(), 'p.field', 'like(text)', 'string');
-        /** @var \Doctrine\ORM\Query\Expr $expr */
         $expr = $result->getExpr();
 
-        $this->assertEquals('p.field LIKE ?1', $expr->__toString());
+        $this->assertEquals('p.field LIKE ?1', (string) $expr);
         $this->assertContains('text', $result->getParameters());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanEvaluateOdmExpression()
+    public function testThatFilterCanEvaluateOdmExpression(): void
     {
         $filterExpression = new LikeFilterExpression();
         $result = $filterExpression->evaluate($this->documentManager->createQueryBuilder(Page::class), 'field', 'like(text)', 'string');
@@ -69,10 +65,7 @@ class LikeFilterExpressionTest extends KernelTestCase
         $this->assertEquals(['field' => new \MongoDB\BSON\Regex('text', 'i')], $expr->getQuery());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatRegexMetacharactersAreMatchedLiterallyByTheOdmExpression()
+    public function testThatRegexMetacharactersAreMatchedLiterallyByTheOdmExpression(): void
     {
         $filterExpression = new LikeFilterExpression();
         $result = $filterExpression->evaluate($this->documentManager->createQueryBuilder(Page::class), 'field', 'like(a.b(c)*%d_e)', 'string');

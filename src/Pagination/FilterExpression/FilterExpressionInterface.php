@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oka\PaginationBundle\Pagination\FilterExpression;
 
 /**
@@ -10,12 +12,12 @@ interface FilterExpressionInterface
     /**
      * checks if the filter value can be evaluated as this expression.
      */
-    public function supports(object $queryBuilder, $value): bool;
+    public function supports(object $queryBuilder, mixed $value): bool;
 
     /**
      * Evaluate filter value expression.
      *
      * @param object $queryBuilder The query builder
      */
-    public function evaluate(object $queryBuilder, string $field, $value, string $castType, int &$boundCounter = 1): EvaluationResult;
+    public function evaluate(object $queryBuilder, string $field, mixed $value, string $castType, int &$boundCounter = 1): EvaluationResult;
 }

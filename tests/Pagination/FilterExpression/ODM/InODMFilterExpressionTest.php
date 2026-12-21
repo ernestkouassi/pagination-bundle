@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oka\PaginationBundle\Tests\Pagination\FilterExpression\ODM;
 
 use Oka\PaginationBundle\Pagination\FilterExpression\ODM\InODMFilterExpression;
@@ -8,6 +10,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * @author Cedrick Oka Baidai <okacedrick@gmail.com>
+ *
+ * @covers \Oka\PaginationBundle\Pagination\FilterExpression\ODM\InODMFilterExpression
  */
 class InODMFilterExpressionTest extends KernelTestCase
 {
@@ -20,23 +24,19 @@ class InODMFilterExpressionTest extends KernelTestCase
     {
         static::bootKernel();
 
-        $this->documentManager = static::getContainer()->get('doctrine_mongodb.odm.document_manager');
+        $documentManager = static::getContainer()->get('doctrine_mongodb.odm.document_manager');
+        $this->assertInstanceOf(\Doctrine\ODM\MongoDB\DocumentManager::class, $documentManager);
+        $this->documentManager = $documentManager;
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanSupportEvaluation()
+    public function testThatFilterCanSupportEvaluation(): void
     {
         $filterExpression = new InODMFilterExpression();
 
         $this->assertEquals(true, $filterExpression->supports($this->documentManager->createQueryBuilder(Page::class), 'in(1,2)'));
     }
 
-    /**
-     * @covers
-     */
-    public function testThatFilterCanEvaluateExpression()
+    public function testThatFilterCanEvaluateExpression(): void
     {
         $filterExpression = new InODMFilterExpression();
         $queryBuilder = $this->documentManager->createQueryBuilder(Page::class);

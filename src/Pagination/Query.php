@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Oka\PaginationBundle\Pagination;
 
+use Doctrine\ODM\MongoDB\Iterator\Iterator;
 use Doctrine\ODM\MongoDB\Query\Builder;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ObjectManager;
@@ -17,6 +18,10 @@ class Query extends AbstractQuery
     private int $maxPageNumber;
     private int $page;
 
+    /**
+     * @param array<string, mixed>  $criteria
+     * @param array<string, string> $orderBy
+     */
     public function __construct(ObjectManager $objectManager, FilterExpressionHandler $filterHandler, string $className, int $itemPerPage, int $maxPageNumber, FilterBag $filters, int $page, array $criteria = [], array $orderBy = [])
     {
         $this->maxPageNumber = $maxPageNumber;
@@ -77,21 +82,28 @@ class Query extends AbstractQuery
             }
         } elseif ($this->dbalQueryBuilder instanceof Builder) {
             $builder = clone $this->dbalQueryBuilder;
-            $fullyItems = (int) $builder->count()
-                                        ->getQuery()
-                                        ->execute();
+            $fullyItems = $builder->count()->getQuery()->execute();
+
+            if (!is_int($fullyItems)) {
+                throw new \UnexpectedValueException('The MongoDB count query did not return an integer.');
+            }
 
             if ($fullyItems > 0) {
                 foreach ($this->queryParts['orderBy'] as $sort => $order) {
                     $this->dbalQueryBuilder->sort($this->getSortPropertyName($sort), $order);
                 }
 
-                $items = $this->dbalQueryBuilder->find()
+                $result = $this->dbalQueryBuilder->find()
                                                 ->skip($itemOffset)
                                                 ->limit($this->itemPerPage)
                                                 ->getQuery()
-                                                ->execute()
-                                                ->toArray(false);
+                                                ->execute();
+
+                if (!$result instanceof Iterator) {
+                    throw new \UnexpectedValueException('The MongoDB find query did not return an iterator.');
+                }
+
+                $items = array_values($result->toArray());
             }
         }
 
