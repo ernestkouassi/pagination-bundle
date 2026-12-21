@@ -60,9 +60,12 @@ public function list(Request $request, PaginationManager $pm): Response
         throw new BadRequestHttpException($exception->getMessage(), $exception);
     }
 
-    return $this->json($page->toArray(), null === $query->getCursor() ? 200 : 206);
+    return $this->json($page->toArray(), null === $query->getCursor() && false === $page->hasNext() ? 200 : 206);
 }
 ```
+
+The page is a partial content (`206`) as soon as items remain before it (the request has a cursor) or after it
+(`hasNext()`); `200` means that the whole collection fits in the page.
 
 `CursorPage::toArray()` returns:
 
