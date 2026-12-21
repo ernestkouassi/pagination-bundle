@@ -27,7 +27,7 @@ Open a command console, enter your project directory and execute the
 following command to download the latest stable version of this bundle:
 
 ```bash
-$ composer require coka/pagination-bundle
+$ composer require e2k/pagination-bundle
 ```
 
 This command requires you to have Composer installed globally, as explained

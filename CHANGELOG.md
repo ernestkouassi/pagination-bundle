@@ -1,6 +1,10 @@
 CHANGELOG
 =========
 
+#### 7.0.1 (2026-12-21)
+
+* Published as `e2k/pagination-bundle`, which conflicts with `coka/pagination-bundle`: replace one by the other in `composer.json`. The PHP namespace is unchanged.
+
 #### 7.0.0 (2026-12-21)
 
 Changes of behaviour:
