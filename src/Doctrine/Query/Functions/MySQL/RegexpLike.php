@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oka\PaginationBundle\Doctrine\Query\Functions\MySQL;
 
 use Doctrine\ORM\Query\AST\Functions\FunctionNode;
+use Doctrine\ORM\Query\AST\Node;
 use Doctrine\ORM\Query\Parser;
 use Doctrine\ORM\Query\SqlWalker;
 use Doctrine\ORM\Query\TokenType;
@@ -14,8 +17,19 @@ use Doctrine\ORM\Query\TokenType;
  */
 class RegexpLike extends FunctionNode
 {
+    /**
+     * @var Node|null
+     */
     protected $expression;
+
+    /**
+     * @var Node|null
+     */
     protected $pattern;
+
+    /**
+     * @var Node|null
+     */
     protected $matchType;
 
     public function parse(Parser $parser): void
@@ -45,8 +59,8 @@ class RegexpLike extends FunctionNode
 
         if (null === $this->matchType) {
             return sprintf('REGEXP_LIKE(%s, %s)', $expression, $pattern);
-        } else {
-            return sprintf('REGEXP_LIKE(%s, %s, %s)', $expression, $pattern, $sqlWalker->walkStringPrimary($this->matchType));
         }
+
+        return sprintf('REGEXP_LIKE(%s, %s, %s)', $expression, $pattern, $sqlWalker->walkStringPrimary($this->matchType));
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Oka\PaginationBundle\Pagination;
 
+use Doctrine\Persistence\ManagerRegistry;
 use Oka\PaginationBundle\Event\PageEvent;
 use Oka\PaginationBundle\Exception\PaginationException;
 use Oka\PaginationBundle\Exception\SortAttributeNotAvailableException;
@@ -18,12 +19,18 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  */
 class PaginationManager
 {
-    private $registryLocator;
-    private $configurations;
-    private $filterHandler;
-    private $dispatcher;
-    private $cursorEncoder;
+    /**
+     * @var ServiceLocator<ManagerRegistry>
+     */
+    private ServiceLocator $registryLocator;
+    private ConfigurationBag $configurations;
+    private FilterExpressionHandler $filterHandler;
+    private EventDispatcherInterface $dispatcher;
+    private ?CursorEncoder $cursorEncoder;
 
+    /**
+     * @param ServiceLocator<ManagerRegistry> $registryLocator
+     */
     public function __construct(ServiceLocator $registryLocator, ConfigurationBag $configurations, FilterExpressionHandler $filterHandler, EventDispatcherInterface $dispatcher, ?CursorEncoder $cursorEncoder = null)
     {
         $this->registryLocator = $registryLocator;
@@ -39,13 +46,17 @@ class PaginationManager
             return $this->configurations->get($managerName);
         }
 
-        if (true === class_exists($managerName)) {
-            return $this->configurations->getDefaults();
+        if (true === class_exists($managerName) && null !== ($defaults = $this->configurations->getDefaults())) {
+            return $defaults;
         }
 
         throw new \InvalidArgumentException(sprintf('The "%s" configuration name is not attached to a pagination manager.', $managerName));
     }
 
+    /**
+     * @param array<string, mixed>  $criteria
+     * @param array<string, string> $orderBy
+     */
     public function paginate(string $managerName, Request $request, array $criteria = [], array $orderBy = [], bool $strictMode = true): Page
     {
         $configuration = $this->getConfiguration($managerName);
@@ -57,11 +68,19 @@ class PaginationManager
         return $page;
     }
 
+    /**
+     * @param array<string, mixed>  $criteria
+     * @param array<string, string> $orderBy
+     */
     public function createQuery(string $managerName, Request $request, array $criteria = [], array $orderBy = [], bool $strictMode = true): Query
     {
         return $this->createInternalQuery($managerName, $this->getConfiguration($managerName), $request, $criteria, $orderBy, $strictMode);
     }
 
+    /**
+     * @param array<string, mixed>  $criteria
+     * @param array<string, string> $orderBy
+     */
     public function createCursorQuery(string $managerName, Request $request, array $criteria = [], array $orderBy = []): CursorQuery
     {
         $configuration = $this->getConfiguration($managerName);
@@ -97,6 +116,10 @@ class PaginationManager
         return $query;
     }
 
+    /**
+     * @param array<string, mixed>  $criteria
+     * @param array<string, string> $orderBy
+     */
     protected function createInternalQuery(string $managerName, Configuration $configuration, Request $request, array $criteria = [], array $orderBy = [], bool $strictMode = true): Query
     {
         $queryMappings = $configuration->getQueryMappings();
@@ -121,7 +144,10 @@ class PaginationManager
     }
 
     /**
-     * @return array{0: array, 1: array}
+     * @param array<string, mixed>  $criteria
+     * @param array<string, string> $orderBy
+     *
+     * @return array{0: array<string, mixed>, 1: array<string, string>}
      */
     protected function resolveCriteriaAndOrderBy(Configuration $configuration, Request $request, array $criteria, array $orderBy): array
     {
@@ -164,7 +190,7 @@ class PaginationManager
         }
 
         if (false === empty($sortAttributes)) {
-            throw new SortAttributeNotAvailableException($sortAttributes, sprintf('Invalid request sort attributes "%s" not available.', implode(',', $sortAttributes)));
+            throw new SortAttributeNotAvailableException(array_values($sortAttributes), sprintf('Invalid request sort attributes "%s" not available.', implode(',', $sortAttributes)));
         }
 
         return [$criteria, $orderBy];
@@ -185,23 +211,30 @@ class PaginationManager
 
     protected function getObjectManager(Configuration $configuration): \Doctrine\Persistence\ObjectManager
     {
-        /** @var \Doctrine\Persistence\ManagerRegistry $registry */
+        /** @var ManagerRegistry $registry */
         $registry = $this->registryLocator->get($configuration->getDBDriver());
 
         return $registry->getManager($configuration->getObjectManagerName());
     }
 
+    /**
+     * @param string|int|float|bool|null $defaultValue
+     *
+     * @return list<string>
+     */
     protected function parseQueryToArray(Request $request, string $key, ?string $delimiter = null, $defaultValue = null): array
     {
         $value = $request->query->get($key, $defaultValue);
 
-        if ($value && null !== $delimiter) {
-            $value = array_map(function ($value) {
-                return $this->sanitizeQuery($value);
-            }, explode($delimiter, $value));
+        if (null === $value || '' === $value || false === $value) {
+            return [];
         }
 
-        return $value ?: [];
+        if (null === $delimiter || '' === $delimiter) {
+            return [$this->sanitizeQuery((string) $value)];
+        }
+
+        return array_map(fn (string $item): string => $this->sanitizeQuery($item), explode($delimiter, (string) $value));
     }
 
     protected function sanitizeQuery(string $query): string

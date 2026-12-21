@@ -9,8 +9,14 @@ namespace Oka\PaginationBundle\Exception;
  */
 class SortAttributeNotAvailableException extends PaginationException
 {
-    private $sort;
+    /**
+     * @var list<string>
+     */
+    private array $sort;
 
+    /**
+     * @param list<string> $sort
+     */
     public function __construct(array $sort, string $message = '', int $code = 0, ?\Throwable $previous = null)
     {
         parent::__construct($message, $code, $previous);
@@ -18,6 +24,9 @@ class SortAttributeNotAvailableException extends PaginationException
         $this->sort = $sort;
     }
 
+    /**
+     * @return list<string>
+     */
     public function getSort(): array
     {
         return $this->sort;

@@ -21,7 +21,7 @@ class PageListener implements ResetInterface
     {
         $configuration = $event->getConfiguration();
 
-        if (false === $configuration->getTwig()['enabled']) {
+        if (true !== ($configuration->getTwig()['enabled'] ?? false)) {
             return;
         }
 

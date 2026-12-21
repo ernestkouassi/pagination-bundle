@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oka\PaginationBundle\DependencyInjection\Compiler;
 
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
@@ -13,7 +15,7 @@ use Symfony\Component\DependencyInjection\Reference;
 class DoctrineRegistryServiceLocatorPass implements CompilerPassInterface
 {
     /**
-     * @var array
+     * @var array<string, array{registry: string, tag: string}>
      */
     public static $doctrineDrivers = [
         'orm' => [

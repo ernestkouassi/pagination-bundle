@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Oka\PaginationBundle\Pagination;
 
+use Doctrine\ODM\MongoDB\Iterator\Iterator;
+use Doctrine\ODM\MongoDB\Mapping\ClassMetadata as OdmClassMetadata;
 use Doctrine\ODM\MongoDB\Query\Builder;
 use Doctrine\ODM\MongoDB\Query\Expr;
 use Doctrine\ORM\Mapping\ClassMetadata as OrmClassMetadata;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\Mapping\ClassMetadata;
 use Doctrine\Persistence\ObjectManager;
+use Oka\PaginationBundle\Exception\ObjectManagerNotSupportedException;
 use Oka\PaginationBundle\Exception\SortAttributeNotAvailableException;
 use Oka\PaginationBundle\Pagination\FilterExpression\FilterExpressionHandler;
 
@@ -18,6 +21,10 @@ use Oka\PaginationBundle\Pagination\FilterExpression\FilterExpressionHandler;
  */
 class CursorQuery extends AbstractQuery
 {
+    /**
+     * @param array<string, mixed>  $criteria
+     * @param array<string, string> $orderBy
+     */
     public function __construct(
         ObjectManager $objectManager,
         FilterExpressionHandler $filterHandler,
@@ -62,6 +69,8 @@ class CursorQuery extends AbstractQuery
     }
 
     /**
+     * @param ClassMetadata<object> $classMetadata
+     *
      * @return array<string, string> property name => ASC|DESC, ending with the tie-breaker
      */
     private function resolveSorting(ClassMetadata $classMetadata): array
@@ -90,20 +99,22 @@ class CursorQuery extends AbstractQuery
     }
 
     /**
+     * @param ClassMetadata<object> $classMetadata
      * @param array<string, string> $sorting
      * @param list<mixed>           $values
      */
     private function applySeek(ClassMetadata $classMetadata, array $sorting, array $values): void
     {
         $properties = array_keys($sorting);
+        $queryBuilder = $this->dbalQueryBuilder;
 
-        if ($this->dbalQueryBuilder instanceof QueryBuilder) {
-            $expr = $this->dbalQueryBuilder->expr();
+        if ($queryBuilder instanceof QueryBuilder) {
+            $expr = $queryBuilder->expr();
             $placeholders = [];
 
             foreach ($properties as $index => $propertyName) {
                 $placeholders[$index] = '?'.$this->boundCounter;
-                $this->dbalQueryBuilder->setParameter($this->boundCounter, $values[$index], $classMetadata->getTypeOfField($propertyName));
+                $queryBuilder->setParameter($this->boundCounter, $values[$index], $classMetadata->getTypeOfField($propertyName));
                 ++$this->boundCounter;
             }
 
@@ -122,21 +133,25 @@ class CursorQuery extends AbstractQuery
                 $seek->add($branch);
             }
 
-            $this->dbalQueryBuilder->andWhere($seek);
+            $queryBuilder->andWhere($seek);
 
             return;
         }
 
-        $seek = $this->dbalQueryBuilder->expr();
+        if (!$queryBuilder instanceof Builder) {
+            throw new ObjectManagerNotSupportedException(sprintf('The query builder class "%s" is not supported.', get_debug_type($queryBuilder)));
+        }
+
+        $seek = $queryBuilder->expr();
 
         foreach ($properties as $index => $propertyName) {
-            $after = $this->createDocumentAfterExpr($propertyName, $sorting[$propertyName], $values[$index]);
+            $after = $this->createDocumentAfterExpr($queryBuilder, $propertyName, $sorting[$propertyName], $values[$index]);
 
             if (null === $after) {
                 continue;
             }
 
-            $branch = $this->dbalQueryBuilder->expr();
+            $branch = $queryBuilder->expr();
 
             for ($previous = 0; $previous < $index; ++$previous) {
                 $branch->field($properties[$previous])->equals($values[$previous]);
@@ -145,15 +160,15 @@ class CursorQuery extends AbstractQuery
             $seek->addOr($branch->addAnd($after));
         }
 
-        $this->dbalQueryBuilder->addAnd($seek);
+        $queryBuilder->addAnd($seek);
     }
 
     /**
      * MongoDB sorts a null or missing value before any other value.
      */
-    private function createDocumentAfterExpr(string $propertyName, string $direction, mixed $value): ?Expr
+    private function createDocumentAfterExpr(Builder $queryBuilder, string $propertyName, string $direction, mixed $value): ?Expr
     {
-        $expr = $this->dbalQueryBuilder->expr();
+        $expr = $queryBuilder->expr();
 
         if ('ASC' === $direction) {
             return null === $value ?
@@ -166,38 +181,8 @@ class CursorQuery extends AbstractQuery
         }
 
         return $expr
-            ->addOr($this->dbalQueryBuilder->expr()->field($propertyName)->lt($value))
-            ->addOr($this->dbalQueryBuilder->expr()->field($propertyName)->equals(null));
-    }
-
-    /**
-     * @param array<string, string> $sorting
-     */
-    private function fetch(array $sorting): array
-    {
-        if ($this->dbalQueryBuilder instanceof QueryBuilder) {
-            foreach ($sorting as $propertyName => $direction) {
-                $this->dbalQueryBuilder->addOrderBy($this->qualify($propertyName), $this->createOrderByDirection($direction));
-            }
-
-            if (true === $this->queryParts['distinct']) {
-                $this->dbalQueryBuilder->distinct();
-            }
-
-            return $this->dbalQueryBuilder->addSelect($this->dqlAlias)
-                ->setMaxResults($this->itemPerPage + 1)
-                ->getQuery()
-                ->getResult();
-        }
-
-        /** @var Builder $builder */
-        $builder = $this->dbalQueryBuilder->find();
-
-        foreach ($sorting as $propertyName => $direction) {
-            $builder->sort($propertyName, $direction);
-        }
-
-        return $builder->limit($this->itemPerPage + 1)->getQuery()->execute()->toArray();
+            ->addOr($queryBuilder->expr()->field($propertyName)->lt($value))
+            ->addOr($queryBuilder->expr()->field($propertyName)->equals(null));
     }
 
     /**
@@ -205,8 +190,56 @@ class CursorQuery extends AbstractQuery
      *
      * @return list<mixed>
      */
+    private function fetch(array $sorting): array
+    {
+        $queryBuilder = $this->dbalQueryBuilder;
+
+        if ($queryBuilder instanceof QueryBuilder) {
+            foreach ($sorting as $propertyName => $direction) {
+                $queryBuilder->addOrderBy($this->qualify($propertyName), $this->createOrderByDirection($direction));
+            }
+
+            if (true === $this->queryParts['distinct']) {
+                $queryBuilder->distinct();
+            }
+
+            return $queryBuilder->addSelect($this->dqlAlias)
+                ->setMaxResults($this->itemPerPage + 1)
+                ->getQuery()
+                ->getResult();
+        }
+
+        if (!$queryBuilder instanceof Builder) {
+            throw new ObjectManagerNotSupportedException(sprintf('The query builder class "%s" is not supported.', get_debug_type($queryBuilder)));
+        }
+
+        $builder = $queryBuilder->find();
+
+        foreach ($sorting as $propertyName => $direction) {
+            $builder->sort($propertyName, $direction);
+        }
+
+        $result = $builder->limit($this->itemPerPage + 1)->getQuery()->execute();
+
+        if (!$result instanceof Iterator) {
+            throw new \UnexpectedValueException('The MongoDB find query did not return an iterator.');
+        }
+
+        return array_values($result->toArray());
+    }
+
+    /**
+     * @param ClassMetadata<object> $classMetadata
+     * @param array<string, string> $sorting
+     *
+     * @return list<mixed>
+     */
     private function extractValues(ClassMetadata $classMetadata, array $sorting, object $item): array
     {
+        if (!$classMetadata instanceof OrmClassMetadata && !$classMetadata instanceof OdmClassMetadata) {
+            throw new ObjectManagerNotSupportedException(sprintf('The class metadata "%s" is not supported.', get_debug_type($classMetadata)));
+        }
+
         return array_map(
             static fn (string $propertyName): mixed => $classMetadata->getFieldValue($item, $propertyName),
             array_keys($sorting)
@@ -218,6 +251,9 @@ class CursorQuery extends AbstractQuery
         return sprintf('%s.%s', $this->dqlAlias, $propertyName);
     }
 
+    /**
+     * @param ClassMetadata<object> $classMetadata
+     */
     private function isUniqueField(ClassMetadata $classMetadata, string $fieldName): bool
     {
         if (false === $classMetadata->hasField($fieldName) || true === $this->isNullableField($classMetadata, $fieldName)) {
@@ -231,12 +267,15 @@ class CursorQuery extends AbstractQuery
         return $classMetadata instanceof OrmClassMetadata && true === $classMetadata->isUniqueField($fieldName);
     }
 
+    /**
+     * @param ClassMetadata<object> $classMetadata
+     */
     private function isNullableField(ClassMetadata $classMetadata, string $fieldName): bool
     {
         if (true === $classMetadata->isIdentifier($fieldName)) {
             return false;
         }
 
-        return true === $classMetadata->isNullable($fieldName);
+        return ($classMetadata instanceof OrmClassMetadata || $classMetadata instanceof OdmClassMetadata) && true === $classMetadata->isNullable($fieldName);
     }
 }

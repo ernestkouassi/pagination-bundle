@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oka\PaginationBundle\Pagination\FilterExpression\DBAL;
 
 use Oka\PaginationBundle\Exception\BadFilterExpressionException;
@@ -11,7 +13,7 @@ use Oka\PaginationBundle\Pagination\FilterExpression\EvaluationResult;
  */
 class IsNullFilterExpression extends AbstractFilterExpression
 {
-    public function evaluate(object $queryBuilder, string $field, $value, string $castType, int &$boundCounter = 1): EvaluationResult
+    public function evaluate(object $queryBuilder, string $field, mixed $value, string $castType, int &$boundCounter = 1): EvaluationResult
     {
         if (!preg_match(self::getExpressionPattern(), $value)) {
             throw new BadFilterExpressionException(sprintf('The isNull filter expression does not support the following pattern "%s".', $value));
@@ -23,6 +25,9 @@ class IsNullFilterExpression extends AbstractFilterExpression
 
             case $queryBuilder instanceof \Doctrine\ODM\MongoDB\Query\Builder:
                 return new EvaluationResult($queryBuilder->expr()->field($field)->equals(null));
+
+            default:
+                throw static::createUnsupportedQueryBuilderException($queryBuilder);
         }
     }
 

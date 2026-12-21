@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Oka\PaginationBundle\Twig;
 
+use Oka\PaginationBundle\Pagination\Page;
 use Oka\PaginationBundle\Pagination\PaginationManager;
 use Twig\Environment;
 use Twig\Extension\AbstractExtension;
@@ -15,7 +16,7 @@ use Twig\TwigFunction;
  */
 class PaginationExtension extends AbstractExtension implements GlobalsInterface
 {
-    private $paginationManager;
+    private PaginationManager $paginationManager;
 
     public function __construct(PaginationManager $paginationManager)
     {
@@ -42,13 +43,16 @@ class PaginationExtension extends AbstractExtension implements GlobalsInterface
     /**
      * Render current pagination widget view.
      */
+    /**
+     * @param array<string, mixed> $params
+     */
     public function renderCurrentPaginationView(Environment $env, string $route, array $params = []): string
     {
         return $this->renderView($env, $this->getLocalGlobals($env)['current_manager_name'] ?? '_defaults', $route, $params);
     }
 
     /**
-     * Render pagination widget view.
+     * @param array<string, mixed> $parameters
      *
      * @throws \InvalidArgumentException
      */
@@ -63,7 +67,7 @@ class PaginationExtension extends AbstractExtension implements GlobalsInterface
         /** @var \Oka\PaginationBundle\Pagination\Configuration $configuration */
         $configuration = $this->paginationManager->getConfiguration($managerName);
 
-        return $env->render($configuration->getTwig()['template'], [
+        return $env->render($configuration->getTwig()['template'] ?? '@OkaPagination/widget/pagination.html.twig', [
             'route' => $route,
             'managerName' => $managerName,
             'parameters' => $parameters,
@@ -72,6 +76,9 @@ class PaginationExtension extends AbstractExtension implements GlobalsInterface
         ]);
     }
 
+    /**
+     * @return array{current_manager_name?: string, pages: array<string, Page>}
+     */
     private function getLocalGlobals(Environment $env): array
     {
         return $env->getGlobals()['oka_pagination'];

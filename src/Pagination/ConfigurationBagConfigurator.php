@@ -11,14 +11,20 @@ use Symfony\Component\Routing\Route;
  */
 final class ConfigurationBagConfigurator
 {
-    private $paginationManagers;
+    /**
+     * @var array<string, array<string, mixed>>
+     */
+    private array $paginationManagers;
 
+    /**
+     * @param array<string, array<string, mixed>> $paginationManagers
+     */
     public function __construct(array $paginationManagers)
     {
         $this->paginationManagers = $paginationManagers;
     }
 
-    public function __invoke(ConfigurationBag $configurations)
+    public function __invoke(ConfigurationBag $configurations): void
     {
         foreach ($this->paginationManagers as $key => $manager) {
             $configurations->set($key, new Configuration(
@@ -48,12 +54,17 @@ final class ConfigurationBagConfigurator
         }
     }
 
+    /**
+     * @param array<string, array{location: string, property_name: string, cast_type: string, enum_class: ?string, searchable: bool, orderable: bool, private: bool}> $filters
+     */
     private function createFilterBag(array $filters): FilterBag
     {
         $bag = new FilterBag();
 
         foreach ($filters as $key => $filter) {
-            $castType = 'enum' === $filter['cast_type'] ? $filter['enum_class'] : $filter['cast_type'];
+            $castType = 'enum' === $filter['cast_type'] ?
+                ($filter['enum_class'] ?? throw new \LogicException(sprintf('The "%s" filter has the "enum" cast type but no "enum_class".', $key))) :
+                $filter['cast_type'];
             $bag->set($key, new Filter($filter['location'], $filter['property_name'], $castType, $filter['searchable'], $filter['orderable'], $filter['private']));
         }
 

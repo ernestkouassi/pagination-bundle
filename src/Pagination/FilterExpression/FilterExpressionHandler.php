@@ -1,8 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oka\PaginationBundle\Pagination\FilterExpression;
 
 use Doctrine\ODM\MongoDB\Query\Builder;
+use Doctrine\ORM\QueryBuilder;
+use Oka\PaginationBundle\Exception\ObjectManagerNotSupportedException;
 use Oka\PaginationBundle\Pagination\Filter;
 
 /**
@@ -10,23 +14,37 @@ use Oka\PaginationBundle\Pagination\Filter;
  */
 class FilterExpressionHandler
 {
-    private $filterExpressions;
+    /**
+     * @var list<FilterExpressionInterface>
+     */
+    private array $filterExpressions = [];
 
+    /**
+     * @param iterable<FilterExpressionInterface> $filterExpressions
+     */
     public function __construct(iterable $filterExpressions = [])
     {
-        $this->filterExpressions = $filterExpressions;
+        foreach ($filterExpressions as $filterExpression) {
+            $this->addFilterExpression($filterExpression);
+        }
     }
 
+    /**
+     * @return void
+     */
     public function addFilterExpression(FilterExpressionInterface $filterExpression)
     {
         $this->filterExpressions[] = $filterExpression;
     }
 
-    public function evaluate(object $queryBuilder, string $field, $value, string $castType, ?string $propertyType = null, int &$boundCounter = 1): void
+    public function evaluate(object $queryBuilder, string $field, mixed $value, string $castType, ?string $propertyType = null, int &$boundCounter = 1): void
     {
+        if (!$queryBuilder instanceof Builder && !$queryBuilder instanceof QueryBuilder) {
+            throw new ObjectManagerNotSupportedException(sprintf('The query builder class "%s" is not supported.', get_debug_type($queryBuilder)));
+        }
+
         $evaluated = false;
 
-        /** @var FilterExpressionInterface $filterExpression */
         foreach ($this->filterExpressions as $filterExpression) {
             if (false === $filterExpression->supports($queryBuilder, $value)) {
                 continue;

@@ -121,6 +121,7 @@ abstract class CursorPaginationTestCase extends KernelTestCase
     public function testThatATamperedCursorIsRejected(): void
     {
         $cursor = $this->execute([])->getNextCursor();
+        $this->assertNotNull($cursor);
         $tampered = substr_replace($cursor, 'A' === $cursor[0] ? 'B' : 'A', 0, 1);
 
         $this->expectException(InvalidCursorException::class);
@@ -131,6 +132,7 @@ abstract class CursorPaginationTestCase extends KernelTestCase
     public function testThatACursorIssuedForAnotherSortIsRejected(): void
     {
         $cursor = $this->execute([])->getNextCursor();
+        $this->assertNotNull($cursor);
 
         $this->expectException(InvalidCursorException::class);
 
@@ -140,6 +142,7 @@ abstract class CursorPaginationTestCase extends KernelTestCase
     public function testThatACursorIssuedForAnotherManagerIsRejected(): void
     {
         $cursor = $this->execute([])->getNextCursor();
+        $this->assertNotNull($cursor);
 
         $this->expectException(InvalidCursorException::class);
 
@@ -158,10 +161,12 @@ abstract class CursorPaginationTestCase extends KernelTestCase
     public function testThatAnItemCreatedBetweenTwoPagesIsNotDuplicated(): void
     {
         $firstPage = $this->execute([]);
+        $nextCursor = $firstPage->getNextCursor();
+        $this->assertNotNull($nextCursor);
         $newId = static::createArticles([['ownerId' => 'alice', 'rank' => 0, 'createdAt' => new \DateTimeImmutable('2030-01-01 00:00:00')]])[0];
 
         try {
-            $ids = array_merge($this->idsOf($firstPage->getItems()), $this->walk(['cursor' => $firstPage->getNextCursor()]));
+            $ids = array_merge($this->idsOf($firstPage->getItems()), $this->walk(['cursor' => $nextCursor]));
         } finally {
             static::removeArticle($newId);
         }
@@ -207,7 +212,10 @@ abstract class CursorPaginationTestCase extends KernelTestCase
 
     protected function paginationManager(): PaginationManager
     {
-        return static::getContainer()->get(PaginationManager::class);
+        $paginationManager = static::getContainer()->get(PaginationManager::class);
+        $this->assertInstanceOf(PaginationManager::class, $paginationManager);
+
+        return $paginationManager;
     }
 
     /**

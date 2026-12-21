@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Oka\PaginationBundle\Pagination\FilterExpression\ORM;
 
 use Doctrine\ORM\Query\Expr\Func;
+use Doctrine\ORM\QueryBuilder;
 use Oka\PaginationBundle\Exception\BadFilterExpressionException;
 use Oka\PaginationBundle\Pagination\FilterExpression\EvaluationResult;
 
@@ -13,11 +14,12 @@ use Oka\PaginationBundle\Pagination\FilterExpression\EvaluationResult;
  */
 class RegexpLikeFilterExpression extends AbstractORMFilterExpression
 {
-    /**
-     * @param \Doctrine\ORM\QueryBuilder $queryBuilder
-     */
-    public function evaluate(object $queryBuilder, string $field, $value, string $castType, int &$boundCounter = 1): EvaluationResult
+    public function evaluate(object $queryBuilder, string $field, mixed $value, string $castType, int &$boundCounter = 1): EvaluationResult
     {
+        if (!$queryBuilder instanceof QueryBuilder) {
+            throw static::createUnsupportedQueryBuilderException($queryBuilder);
+        }
+
         $matches = [];
 
         if (!preg_match(self::getExpressionPattern(), $value, $matches)) {

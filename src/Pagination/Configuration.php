@@ -11,19 +11,41 @@ use Symfony\Component\Routing\Route;
  */
 final class Configuration
 {
-    private $dbDriver;
-    private $itemPerPage;
-    private $maxPageNumber;
-    private $sort;
-    private $queryMappings;
-    private $filters;
-    private $objectManagerName;
-    private $className;
-    private $route;
-    private $twig;
-    private $maxItemPerPage;
-    private $cursor;
+    private string $dbDriver;
+    private int $itemPerPage;
+    private int $maxPageNumber;
 
+    /**
+     * @var array{delimiter: string, order: array<string, string>}
+     */
+    private array $sort;
+
+    /**
+     * @var array<string, string>
+     */
+    private array $queryMappings;
+    private FilterBag $filters;
+    private ?string $objectManagerName;
+    private ?string $className;
+    private ?Route $route;
+
+    /**
+     * @var array{enabled?: bool, template?: string}
+     */
+    private array $twig;
+    private ?int $maxItemPerPage;
+
+    /**
+     * @var array{enabled: bool, tie_breaker: string}
+     */
+    private array $cursor;
+
+    /**
+     * @param array{delimiter: string, order: array<string, string>} $sort
+     * @param array<string, string>                                  $queryMappings
+     * @param array{enabled?: bool, template?: string}               $twig
+     * @param array{enabled: bool, tie_breaker: string}              $cursor
+     */
     public function __construct(string $dbDriver, int $itemPerPage, int $maxPageNumber, array $sort, array $queryMappings, FilterBag $filters, ?string $objectManagerName = null, ?string $className = null, ?Route $route = null, array $twig = [], ?int $maxItemPerPage = null, array $cursor = ['enabled' => false, 'tie_breaker' => 'id'])
     {
         if ($diff = array_diff(array_keys($twig), ['enabled', 'template'])) {
@@ -81,11 +103,17 @@ final class Configuration
         return $this;
     }
 
+    /**
+     * @return array{delimiter: string, order: array<string, string>}
+     */
     public function getSort(): array
     {
         return $this->sort;
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function getQueryMappings(): array
     {
         return $this->queryMappings;
@@ -111,6 +139,9 @@ final class Configuration
         return $this->route;
     }
 
+    /**
+     * @return array{enabled?: bool, template?: string}
+     */
     public function getTwig(): array
     {
         return $this->twig;

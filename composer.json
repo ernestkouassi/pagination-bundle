@@ -50,10 +50,15 @@
         "doctrine/mongodb-odm-bundle": "^4.7 || ^5.6",
         "doctrine/orm": "^2.4.8",
         "friendsofphp/php-cs-fixer": "^3",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-doctrine": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/phpstan-symfony": "^2.0",
+        "phpunit/phpunit": "^9.6",
         "symfony/orm-pack": "^2.7",
         "symfony/phpunit-bridge": "^5.4 || ^6.4 || ^7.4",
         "symfony/yaml": "^5.4 || ^6.4 || ^7.4",
-        "twig/twig" : "^3.0"
+        "twig/twig": "^3.0"
     },
     "conflict" : {
         "coka/pagination-bundle" : "*"
@@ -67,7 +72,14 @@
         "sort-packages" : true
     },
     "scripts" : {
-        "php-cs-fixer" : "php-cs-fixer fix --config=.php-cs-fixer.dist.php -v --dry-run --stop-on-violation --using-cache=no"
+        "php-cs-fixer" : "php-cs-fixer fix --config=.php-cs-fixer.dist.php -v --dry-run --stop-on-violation --using-cache=no",
+        "phpstan" : "phpstan analyse --no-progress --memory-limit=1G",
+        "test" : "simple-phpunit -c phpunit.xml.dist",
+        "gate" : [
+            "@php-cs-fixer",
+            "@phpstan",
+            "@test"
+        ]
     },
     "extra" : {
         "branch-alias" : {

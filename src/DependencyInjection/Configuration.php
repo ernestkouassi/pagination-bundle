@@ -17,6 +17,9 @@ use Symfony\Component\Config\Definition\ConfigurationInterface;
  */
 class Configuration implements ConfigurationInterface
 {
+    /**
+     * @var list<string>
+     */
     protected static $supportedDrivers = ['orm', 'mongodb'];
 
     public function getConfigTreeBuilder(): TreeBuilder

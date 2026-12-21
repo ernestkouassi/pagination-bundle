@@ -9,16 +9,38 @@ namespace Oka\PaginationBundle\Pagination;
  */
 class Page
 {
-    private $page;
-    private $itemPerPage;
-    private $filters;
-    private $orderBy;
-    private $itemOffset;
-    private $fullyItems;
-    private $items;
-    private $pageNumber;
-    private $metadata;
+    private int $page;
+    private int $itemPerPage;
 
+    /**
+     * @var array<string, mixed>
+     */
+    private array $filters;
+
+    /**
+     * @var array<string, string>
+     */
+    private array $orderBy;
+    private int $itemOffset;
+    private int $fullyItems;
+
+    /**
+     * @var list<mixed>
+     */
+    private array $items;
+    private int $pageNumber;
+
+    /**
+     * @var array<string, mixed>
+     */
+    private array $metadata;
+
+    /**
+     * @param array<string, mixed>  $filters
+     * @param array<string, string> $orderBy
+     * @param list<mixed>           $items
+     * @param array<string, mixed>  $metadata
+     */
     public function __construct(int $page, int $itemPerPage, array $filters, array $orderBy, int $itemOffset, int $fullyItems, array $items, array $metadata = [], ?int $maxPageNumber = null)
     {
         $this->page = $page;
@@ -47,11 +69,17 @@ class Page
         return $this->itemPerPage;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getFilters(): array
     {
         return $this->filters;
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function getOrderBy(): array
     {
         return $this->orderBy;
@@ -72,16 +100,25 @@ class Page
         return $this->pageNumber;
     }
 
+    /**
+     * @return list<mixed>
+     */
     public function getItems(): array
     {
         return $this->items;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getMetadata(): array
     {
         return $this->metadata;
     }
 
+    /**
+     * @param array<string, mixed> $metadata
+     */
     public function setMetadata(array $metadata): self
     {
         $this->metadata = $metadata;
@@ -89,6 +126,11 @@ class Page
         return $this;
     }
 
+    /**
+     * @param list<string> $exludedFields
+     *
+     * @return array<string, mixed>
+     */
     public function toArray(array $exludedFields = []): array
     {
         $data = [
@@ -114,6 +156,10 @@ class Page
         return $data;
     }
 
+    /**
+     * @param list<mixed>          $items
+     * @param array<string, mixed> $metadata
+     */
     public static function fromQuery(Query $query, int $fullyItems = 0, array $items = [], array $metadata = []): self
     {
         return new Page(

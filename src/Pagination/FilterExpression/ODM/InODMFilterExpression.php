@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Oka\PaginationBundle\Pagination\FilterExpression\ODM;
 
+use Doctrine\ODM\MongoDB\Query\Builder;
 use Oka\PaginationBundle\Exception\BadFilterExpressionException;
 use Oka\PaginationBundle\Pagination\Filter;
 use Oka\PaginationBundle\Pagination\FilterExpression\EvaluationResult;
@@ -11,8 +14,12 @@ use Oka\PaginationBundle\Pagination\FilterExpression\EvaluationResult;
  */
 class InODMFilterExpression extends AbstractODMFilterExpression
 {
-    public function evaluate(object $queryBuilder, string $field, $value, string $castType, int &$boundCounter = 1): EvaluationResult
+    public function evaluate(object $queryBuilder, string $field, mixed $value, string $castType, int &$boundCounter = 1): EvaluationResult
     {
+        if (!$queryBuilder instanceof Builder) {
+            throw static::createUnsupportedQueryBuilderException($queryBuilder);
+        }
+
         $matches = [];
 
         if (!preg_match(self::getExpressionPattern(), $value, $matches)) {
@@ -25,7 +32,6 @@ class InODMFilterExpression extends AbstractODMFilterExpression
             $values[] = Filter::castTo($value, $castType);
         }
 
-        /* @var \Doctrine\ODM\MongoDB\Query\Builder $queryBuilder */
         return new EvaluationResult($queryBuilder->expr()->field($field)->in($values));
     }
 

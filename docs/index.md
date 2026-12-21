@@ -74,7 +74,7 @@ oka_pagination:
     object_manager_name: default
     item_per_page: 10                      # The defaults number of items to show by page
     max_item_per_page: 100                 # The maximum number of items by page a request can ask for, no limit by default
-    max_page_number: 4000                  # The defaults number max of page to show
+    max_page_number: 400                   # The defaults number max of page to show
     filters:
         createdAt:
             cast_type: datetime

@@ -4,16 +4,24 @@ declare(strict_types=1);
 
 namespace Oka\PaginationBundle\Tests\Pagination;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Oka\PaginationBundle\Exception\BadFilterExpressionException;
 use Oka\PaginationBundle\Exception\PaginationException;
+use Oka\PaginationBundle\Exception\SortAttributeNotAvailableException;
+use Oka\PaginationBundle\Pagination\FilterBag;
+use Oka\PaginationBundle\Pagination\FilterExpression\FilterExpressionHandler;
 use Oka\PaginationBundle\Pagination\PaginationManager;
+use Oka\PaginationBundle\Pagination\Query;
+use Oka\PaginationBundle\Tests\Fixtures\ArticleInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\KernelInterface;
 
 /**
  * @author Cedrick Oka Baidai <okacedrick@gmail.com>
+ *
+ * @covers \Oka\PaginationBundle\Pagination\PaginationManager
  */
 class PaginationManagerTest extends KernelTestCase
 {
@@ -28,10 +36,7 @@ class PaginationManagerTest extends KernelTestCase
         $this->initDatabase($kernel);
     }
 
-    /**
-     * @covers
-     */
-    public function testThatPaginateEntityPage()
+    public function testThatPaginateEntityPage(): void
     {
         $filterValue = sprintf('neq(%s)', date('c'));
 
@@ -46,10 +51,7 @@ class PaginationManagerTest extends KernelTestCase
         $this->assertEquals(['createdAt' => $filterValue], $page->getFilters());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatPaginateDocumentPage()
+    public function testThatPaginateDocumentPage(): void
     {
         $filterValue = sprintf('neq(%s)', date('c'));
 
@@ -70,20 +72,14 @@ class PaginationManagerTest extends KernelTestCase
         $this->assertEquals(['createdAt' => $filterValue], $page->getFilters());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatTheCallerCriteriaTakePrecedenceOverTheRequest()
+    public function testThatTheCallerCriteriaTakePrecedenceOverTheRequest(): void
     {
         $query = $this->paginationManager()->createQuery('article_orm', new Request(['rank' => '2']), ['rank' => 1]);
 
         $this->assertSame(['rank' => 1], $query->getQueryPart('where'));
     }
 
-    /**
-     * @covers
-     */
-    public function testThatThePageDoesNotExposePrivateCriteria()
+    public function testThatThePageDoesNotExposePrivateCriteria(): void
     {
         $page = $this->paginationManager()->paginate('article_orm', new Request(['rank' => '1']), ['ownerId' => 'alice']);
 
@@ -91,50 +87,35 @@ class PaginationManagerTest extends KernelTestCase
         $this->assertSame(['rank' => '1'], $page->toArray()['filters']);
     }
 
-    /**
-     * @covers
-     */
-    public function testThatTheItemPerPageIsCappedByTheManager()
+    public function testThatTheItemPerPageIsCappedByTheManager(): void
     {
         $query = $this->paginationManager()->createQuery('article_orm', new Request(['item_per_page' => '1000']));
 
         $this->assertSame(10, $query->getItemPerPage());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatTheItemPerPageIsNotCappedByDefault()
+    public function testThatTheItemPerPageIsNotCappedByDefault(): void
     {
         $query = $this->paginationManager()->createQuery('page_orm', new Request(['item_per_page' => '1000']));
 
         $this->assertSame(1000, $query->getItemPerPage());
     }
 
-    /**
-     * @covers
-     */
-    public function testThatAZeroItemPerPageIsRejected()
+    public function testThatAZeroItemPerPageIsRejected(): void
     {
         $this->expectException(PaginationException::class);
 
         $this->paginationManager()->createQuery('article_orm', new Request(['item_per_page' => '0']));
     }
 
-    /**
-     * @covers
-     */
-    public function testThatAnInvalidFilterValueIsRejected()
+    public function testThatAnInvalidFilterValueIsRejected(): void
     {
         $this->expectException(BadFilterExpressionException::class);
 
         $this->paginationManager()->paginate('article_orm', new Request(['createdAt' => 'not-a-date']));
     }
 
-    /**
-     * @covers
-     */
-    public function testThatARegexpFilterIsRejectedWhenTheRegexpLikeFunctionIsNotRegistered()
+    public function testThatARegexpFilterIsRejectedWhenTheRegexpLikeFunctionIsNotRegistered(): void
     {
         $this->expectException(BadFilterExpressionException::class);
 
@@ -142,11 +123,9 @@ class PaginationManagerTest extends KernelTestCase
     }
 
     /**
-     * @covers
-     *
      * @dataProvider requestedPageProvider
      */
-    public function testThatTheRequestedPageIsKeptWithinTheAllowedPages(string $requestedPage, int $page, int $itemOffset)
+    public function testThatTheRequestedPageIsKeptWithinTheAllowedPages(string $requestedPage, int $page, int $itemOffset): void
     {
         $query = $this->paginationManager()->createQuery('article_orm', new Request(['page' => $requestedPage]));
 
@@ -154,6 +133,9 @@ class PaginationManagerTest extends KernelTestCase
         $this->assertSame($itemOffset, $query->getItemOffset());
     }
 
+    /**
+     * @return iterable<string, array{string, int, int}>
+     */
     public static function requestedPageProvider(): iterable
     {
         yield 'beyond the last allowed page' => ['99999', 400, 1995];
@@ -162,14 +144,46 @@ class PaginationManagerTest extends KernelTestCase
         yield 'allowed' => ['3', 3, 10];
     }
 
+    public function testThatASortAttributeEqualToZeroIsRefused(): void
+    {
+        $this->expectException(SortAttributeNotAvailableException::class);
+
+        $this->paginationManager()->createQuery('article_orm', new Request(['sort' => '0']));
+    }
+
+    public function testThatAQueryOnAClassThatDoesNotExistIsRefused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new Query($this->entityManager(), new FilterExpressionHandler(), 'App\\Entity\\Missing', 10, 400, new FilterBag(), 1);
+    }
+
+    public function testThatAQueryOnAnInterfaceIsAccepted(): void
+    {
+        $query = new Query($this->entityManager(), new FilterExpressionHandler(), ArticleInterface::class, 10, 400, new FilterBag(), 1);
+
+        $this->assertSame(ArticleInterface::class, $query->getClassName());
+    }
+
+    private function entityManager(): EntityManagerInterface
+    {
+        $entityManager = static::getContainer()->get('doctrine.orm.entity_manager');
+        $this->assertInstanceOf(EntityManagerInterface::class, $entityManager);
+
+        return $entityManager;
+    }
+
     private function paginationManager(): PaginationManager
     {
-        return static::getContainer()->get(PaginationManager::class);
+        $paginationManager = static::getContainer()->get(PaginationManager::class);
+        $this->assertInstanceOf(PaginationManager::class, $paginationManager);
+
+        return $paginationManager;
     }
 
     private function initDatabase(KernelInterface $kernel): void
     {
-        /** @var \Doctrine\ORM\EntityManagerInterface $em */
+        /** @var EntityManagerInterface $em */
         $em = $kernel->getContainer()->get('doctrine.orm.entity_manager');
         $metaData = $em->getMetadataFactory()->getAllMetadata();
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Oka\PaginationBundle\Pagination;
 
 use Doctrine\ODM\MongoDB\Query\Builder;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ClassMetadata as OrmClassMetadata;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\ORM\Utility\PersisterHelper;
 use Doctrine\Persistence\Mapping\ClassMetadata;
@@ -22,18 +24,32 @@ abstract class AbstractQuery
 {
     protected ObjectManager $objectManager;
     protected FilterExpressionHandler $filterHandler;
+    /**
+     * @var class-string
+     */
     protected string $className;
     protected int $itemPerPage;
     protected FilterBag $filters;
+    /**
+     * @var array<string, mixed>
+     */
     protected array $queryParts;
     protected string $dqlAlias;
     protected object $dbalQueryBuilder;
     protected int $boundCounter;
 
+    /**
+     * @param array<string, mixed>  $criteria
+     * @param array<string, string> $orderBy
+     */
     public function __construct(ObjectManager $objectManager, FilterExpressionHandler $filterHandler, string $className, int $itemPerPage, FilterBag $filters, array $criteria = [], array $orderBy = [])
     {
         if (1 > $itemPerPage) {
             throw new \LogicException(sprintf('The number of items per page must be greater than 0, "%s" given.', $itemPerPage));
+        }
+
+        if (false === class_exists($className) && false === interface_exists($className)) {
+            throw new \InvalidArgumentException(sprintf('The paginated class "%s" does not exist.', $className));
         }
 
         $this->objectManager = $objectManager;
@@ -61,6 +77,9 @@ abstract class AbstractQuery
         $this->dbalQueryBuilder = $this->createDBALQueryBuilder();
     }
 
+    /**
+     * @return class-string
+     */
     public function getClassName(): string
     {
         return $this->className;
@@ -121,11 +140,17 @@ abstract class AbstractQuery
         return $this->boundCounter++;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getQueryParts(): array
     {
         return $this->queryParts;
     }
 
+    /**
+     * @return mixed
+     */
     public function getQueryPart(string $queryPartName)
     {
         return $this->queryParts[$queryPartName] ?? null;
@@ -134,7 +159,7 @@ abstract class AbstractQuery
     /**
      * The available parts are: 'select', 'distinct', 'where' and 'orderBy'.
      */
-    public function addQueryPart(string $queryPartName, $queryPart, bool $append = false): self
+    public function addQueryPart(string $queryPartName, mixed $queryPart, bool $append = false): self
     {
         if (true === $append && 'distinct' === $queryPartName) {
             throw new \InvalidArgumentException('Using \$append = true does not have an effect with "distinct" parts');
@@ -161,6 +186,9 @@ abstract class AbstractQuery
         return $this;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getPublicCriteria(): array
     {
         return array_filter(
@@ -196,6 +224,9 @@ abstract class AbstractQuery
         return 'DESC' === strtoupper($direction) ? \SortDirection::Descending : \SortDirection::Ascending;
     }
 
+    /**
+     * @param ClassMetadata<object> $classMetadata
+     */
     protected function applyCriteria(ClassMetadata $classMetadata): void
     {
         foreach ($this->queryParts['where'] as $key => $value) {
@@ -208,7 +239,7 @@ abstract class AbstractQuery
             $propertyName = $filter->getPropertyName();
             $propertyType = null;
 
-            if ($this->dbalQueryBuilder instanceof QueryBuilder) {
+            if ($this->dbalQueryBuilder instanceof QueryBuilder && $classMetadata instanceof OrmClassMetadata && $this->objectManager instanceof EntityManagerInterface) {
                 $propertyType = PersisterHelper::getTypeOfField($propertyName, $classMetadata, $this->objectManager)[0] ?? null;
                 $propertyName = sprintf('%s.%s', $this->dqlAlias, $propertyName);
             }
@@ -220,7 +251,7 @@ abstract class AbstractQuery
     protected function createDBALQueryBuilder(): object
     {
         switch (true) {
-            case $this->objectManager instanceof \Doctrine\ORM\EntityManagerInterface:
+            case $this->objectManager instanceof EntityManagerInterface:
                 return $this->objectManager->createQueryBuilder()->from($this->className, $this->dqlAlias);
 
             case $this->objectManager instanceof \Doctrine\ODM\MongoDB\DocumentManager:

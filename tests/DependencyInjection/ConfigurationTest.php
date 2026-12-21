@@ -84,6 +84,11 @@ class ConfigurationTest extends TestCase
         $this->assertSame(ArticleStatus::class, $configurations->get('article')->getFilters()->get('status')->getCastType());
     }
 
+    /**
+     * @param array<string, mixed> $config
+     *
+     * @return array<string, mixed>
+     */
     private function process(array $config): array
     {
         return (new Processor())->processConfiguration(new Configuration(), [$config]);
