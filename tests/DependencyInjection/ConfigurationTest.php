@@ -48,6 +48,14 @@ class ConfigurationTest extends TestCase
         $this->process(['db_driver' => 'orm', 'pagination_managers' => ['article' => ['db_driver' => 'orm', 'item_per_page' => 200, 'max_item_per_page' => 100]]]);
     }
 
+    public function testThatTheBundleNeedsNoConfiguration(): void
+    {
+        $config = $this->process([]);
+
+        $this->assertSame('orm', $config['db_driver']);
+        $this->assertSame([], $config['pagination_managers']);
+    }
+
     public function testThatTheCursorIsDisabledByDefault(): void
     {
         $config = $this->process(['db_driver' => 'orm', 'pagination_managers' => ['article' => ['db_driver' => 'orm']]]);

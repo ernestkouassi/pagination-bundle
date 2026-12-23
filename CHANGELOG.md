@@ -1,6 +1,10 @@
 CHANGELOG
 =========
 
+#### 7.1.0 (unreleased)
+
+* The bundle starts without any configuration: `db_driver` defaults to `orm` and `pagination_managers` may be empty. With Symfony Flex, `composer require e2k/pagination-bundle` registers the bundle and the application keeps booting.
+
 #### 7.0.2 (2026-12-21)
 
 * Fixed the `range` filter expression, which ignored a bound equal to `0`: `range[0,10]` filtered on `<= 10` only.
