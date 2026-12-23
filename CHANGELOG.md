@@ -1,7 +1,7 @@
 CHANGELOG
 =========
 
-#### 7.1.0 (unreleased)
+#### 7.1.0 (2026-12-23)
 
 * The bundle starts without any configuration: `db_driver` defaults to `orm` and `pagination_managers` may be empty. With Symfony Flex, `composer require e2k/pagination-bundle` registers the bundle and the application keeps booting.
 
