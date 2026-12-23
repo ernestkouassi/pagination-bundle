@@ -65,7 +65,9 @@ class AppKernel extends Kernel
 Step 3: Configure the Bundle
 ----------------------------
 
-Add the following configuration to your `config.yml`.
+The bundle starts without any configuration: with Symfony Flex, `composer require e2k/pagination-bundle` registers it
+in `config/bundles.php` and the application keeps booting. Declare a pagination manager when you add a paginated list,
+in `config/packages/oka_pagination.yaml`. The full configuration reference:
 
 ```yaml
 # app/config/config.yml

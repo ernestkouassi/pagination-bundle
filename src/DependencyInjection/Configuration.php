@@ -84,7 +84,7 @@ class Configuration implements ConfigurationInterface
                 ->thenInvalid('The configuration value "oka_pagination.item_per_page" must not exceed "oka_pagination.max_item_per_page".')
             ->end()
             ->children()
-                ->append($this->getDBDriverNodeDefinition())
+                ->append($this->getDefaultDBDriverNodeDefinition())
                 ->append($this->getObjectManageNameNodeDefinition())
                 ->append($this->getMaxPageNumberNodeDefinition())
                 ->append($this->getItemPerPageNodeDefinition())
@@ -95,7 +95,6 @@ class Configuration implements ConfigurationInterface
                 ->append($this->getTwigNodeDefinition())
 
                 ->arrayNode('pagination_managers')
-                    ->requiresAtLeastOneElement()
                     ->validate()
                         ->ifTrue(static function ($v) {
                             foreach ($v as $key => $config) {
@@ -142,6 +141,21 @@ class Configuration implements ConfigurationInterface
             ->end();
 
         return $treeBuilder;
+    }
+
+    private function getDefaultDBDriverNodeDefinition(): NodeDefinition
+    {
+        $node = new ScalarNodeDefinition('db_driver');
+        $node
+            ->validate()
+                ->ifNotInArray(self::$supportedDrivers)
+                ->thenInvalid('The driver %s is not supported. Please choose one of '.json_encode(self::$supportedDrivers))
+            ->end()
+            ->defaultValue('orm')
+            ->cannotBeEmpty()
+        ->end();
+
+        return $node;
     }
 
     protected function getDBDriverNodeDefinition(): NodeDefinition
